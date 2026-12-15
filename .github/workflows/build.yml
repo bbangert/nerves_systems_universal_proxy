@@ -29,11 +29,11 @@ permissions:
   contents: write   # needed to upload Release assets
 
 env:
-  # nerves_system_br 1.35.3 ships OTP 29.1.2; the host toolchain must match
+  # nerves_system_br 1.35.5 ships OTP 29.1.3; the host toolchain must match
   # that major or Nerves aborts with a host/target OTP mismatch. Track the
   # latest OTP 29.x + Elixir here.
-  OTP_VERSION: "29.1.2"
-  ELIXIR_VERSION: "1.20.3-otp-29"
+  OTP_VERSION: "29.1.3"
+  ELIXIR_VERSION: "1.20.5-otp-29"
 
 jobs:
   # Fast feedback: shared fragments are in sync and deps resolve. No buildroot.
