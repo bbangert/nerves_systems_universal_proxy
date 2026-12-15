@@ -1,0 +1,9 @@
+config BR2_PACKAGE_MORSE_FIRMWARE
+	bool "morse-firmware"
+	help
+	  Morse Micro MM8108 firmware (standard and thin-LMAC) and the
+	  Morse Micro and AzureWave board configuration files (BCFs),
+	  installed to /lib/firmware/morse. MM6108 and FullMAC
+	  firmware are left out, as are BCFs with no stated licence.
+
+	  https://github.com/MorseMicro/morse-firmware

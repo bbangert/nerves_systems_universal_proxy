@@ -1,0 +1,16 @@
+config BR2_PACKAGE_MORSE_DRIVER
+	bool "morse-driver"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Morse Micro Wi-Fi HaLow (802.11ah) mac80211 driver, built
+	  for USB parts (MM8108). Installs morse.ko without
+	  autoloading it; load it with "modprobe morse country=XX".
+
+	  The kernel needs CONFIG_MAC80211, CONFIG_CFG80211 and
+	  CONFIG_CRC7. CRC7 has no prompt, so a kernel fragment has to
+	  enable something that selects it (CONFIG_MMC_SPI).
+
+	  https://github.com/MorseMicro/morse_driver
+
+comment "morse-driver needs a Linux kernel to be built"
+	depends on !BR2_LINUX_KERNEL

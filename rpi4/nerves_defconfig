@@ -32,7 +32,7 @@ BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="https://github.com/raspberrypi/linux/archive/refs/tags/stable_20261127.tar.gz"
 BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="${NERVES_DEFCONFIG_DIR}/linux-6.18.defconfig"
-BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="${NERVES_DEFCONFIG_DIR}/linux-bluetooth.config ${NERVES_DEFCONFIG_DIR}/linux-cec.config"
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="${NERVES_DEFCONFIG_DIR}/linux-bluetooth.config ${NERVES_DEFCONFIG_DIR}/linux-cec.config ${NERVES_DEFCONFIG_DIR}/linux-halow.config"
 BR2_LINUX_KERNEL_XZ=y
 BR2_LINUX_KERNEL_DTS_SUPPORT=y
 BR2_LINUX_KERNEL_INTREE_DTS_NAME="broadcom/bcm2711-rpi-4-b broadcom/bcm2711-rpi-cm4 broadcom/bcm2711-rpi-400"
@@ -112,3 +112,15 @@ BR2_PACKAGE_SAMBA4=y
 BR2_PACKAGE_DOSFSTOOLS=y
 BR2_PACKAGE_DOSFSTOOLS_FSCK_FAT=y
 BR2_PACKAGE_DOSFSTOOLS_MKFS_FAT=y
+
+# ---- Custom: Wi-Fi HaLow (Morse Micro MM8108, USB) ----
+# Target-local packages in package/ (synced from shared/package/ by
+# `make sync`; sourced by Config.in, included by external.mk). morse.ko
+# is not autoloaded: the app runs `modprobe morse country=XX`. The
+# *_s1g hostapd/wpa_supplicant binaries sit beside the stock
+# wpa_supplicant. linux-halow.config supplies CRC7 for the driver.
+BR2_PACKAGE_MORSE_DRIVER=y
+BR2_PACKAGE_MORSE_FIRMWARE=y
+BR2_PACKAGE_MORSE_CLI=y
+BR2_PACKAGE_HOSTAPD_S1G=y
+BR2_PACKAGE_IW=y
