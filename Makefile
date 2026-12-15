@@ -11,9 +11,13 @@
 # `make sync`, commit.
 #
 # Target-local Buildroot packages live in shared/package/<name>/ and are
-# synced as whole directories (rsync --delete, so removed files go too) into
+# mirrored (rsync --delete, so removed files AND removed packages go too) into
 # $(PKG_TARGETS) only. Each of those targets sources them from its own
-# Config.in and pulls in the .mk files via its external.mk.
+# Config.in and pulls in the .mk files via its external.mk (which globs every
+# package/*/*.mk). Because of that glob, <target>/package/ is wholly owned by
+# `make sync`: it must hold only what shared/package holds, and `make check`
+# fails on any extra or stale package directory. A package that only one
+# target needs still goes in shared/package.
 #
 # Controller firmware is NOT vendored here — each system enables
 # BR2_PACKAGE_RPI_DISTRO_BLUEZ_FIRMWARE, which installs the Pi BT .hcd set
@@ -28,24 +32,23 @@ CFG := $(wildcard shared/*.config) $(wildcard shared/*.txt) $(wildcard shared/*.
 
 # Targets that build the shared packages (Wi-Fi HaLow: rpi3, rpi4).
 PKG_TARGETS := rpi3 rpi4
-PKGS := $(notdir $(wildcard shared/package/*))
+RSYNC ?= rsync
 
 .PHONY: sync check
 
 ## Copy shared kernel fragment(s) into every target subdir.
 sync:
-	@for t in $(TARGETS); do \
+	@set -e; \
+	for t in $(TARGETS); do \
 	  for f in $(CFG); do \
 	    install -m 0644 "$$f" "$$t/$$(basename $$f)"; \
 	    echo "synced $$f -> $$t/"; \
 	  done; \
-	done
-	@for t in $(PKG_TARGETS); do \
-	  for p in $(PKGS); do \
-	    mkdir -p "$$t/package/$$p"; \
-	    rsync -a --delete "shared/package/$$p/" "$$t/package/$$p/"; \
-	    echo "synced shared/package/$$p -> $$t/package/"; \
-	  done; \
+	done; \
+	for t in $(PKG_TARGETS); do \
+	  mkdir -p "$$t/package"; \
+	  $(RSYNC) -a --delete shared/package/ "$$t/package/"; \
+	  echo "synced shared/package/ -> $$t/package/"; \
 	done
 
 ## Fail if any target's copy has drifted from shared/ (use in CI).
@@ -57,9 +60,7 @@ check:
 	  done; \
 	done; \
 	for t in $(PKG_TARGETS); do \
-	  for p in $(PKGS); do \
-	    diff -r "shared/package/$$p" "$$t/package/$$p" >/dev/null 2>&1 || { echo "DRIFT: $$t/package/$$p (run 'make sync')"; status=1; }; \
-	  done; \
+	  diff -rq shared/package "$$t/package" || { echo "DRIFT: $$t/package (run 'make sync')"; status=1; }; \
 	done; \
 	[ $$status -eq 0 ] && echo "ok: all targets in sync"; \
 	exit $$status
