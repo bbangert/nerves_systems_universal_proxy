@@ -2,3 +2,10 @@
 #
 # If these are non-proprietary, please consider contributing them back to
 # Nerves or Buildroot.
+
+menu "Wi-Fi HaLow (Morse Micro)"
+source "$NERVES_DEFCONFIG_DIR/package/morse-driver/Config.in"
+source "$NERVES_DEFCONFIG_DIR/package/morse-firmware/Config.in"
+source "$NERVES_DEFCONFIG_DIR/package/morse-cli/Config.in"
+source "$NERVES_DEFCONFIG_DIR/package/hostapd-s1g/Config.in"
+endmenu

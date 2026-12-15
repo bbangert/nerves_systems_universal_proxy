@@ -1,0 +1,15 @@
+config BR2_PACKAGE_MORSE_CLI
+	bool "morse-cli"
+	depends on BR2_TOOLCHAIN_HAS_THREADS # libnl, libusb
+	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_4_9 # libusb
+	select BR2_PACKAGE_LIBNL
+	select BR2_PACKAGE_LIBUSB
+	help
+	  morse_cli, the Morse Micro Wi-Fi HaLow driver control tool
+	  (nl80211 transport), installed as /usr/sbin/morse_cli.
+
+	  https://github.com/MorseMicro/morse_cli
+
+comment "morse-cli needs a toolchain w/ threads, gcc >= 4.9"
+	depends on !BR2_TOOLCHAIN_HAS_THREADS || \
+		!BR2_TOOLCHAIN_GCC_AT_LEAST_4_9

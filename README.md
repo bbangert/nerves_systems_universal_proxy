@@ -11,7 +11,8 @@ built in CI so consumers never need a local buildroot toolchain.
 .
 ├── shared/
 │   ├── linux-bluetooth.config  # canonical kernel fragment (edit here → make sync)
-│   └── users_table.txt         # canonical Buildroot users table (edit here → make sync)
+│   ├── users_table.txt         # canonical Buildroot users table (edit here → make sync)
+│   └── package/                # canonical Buildroot packages (HaLow; synced to rpi3/rpi4)
 ├── rpi0/  rpi0_2/  rpi3/  rpi4/  rpi5/   # one Mix project per BT-capable target
 │   ├── mix.exs                 #   artifact_sites → THIS repo's Releases
 │   ├── nerves_defconfig        #   + BlueZ/D-Bus + firmware pkgs + kernel fragment ref
@@ -45,6 +46,13 @@ make sync     # materialize copies into every target subdir
 make check    # CI-friendly: fails if any copy drifted from shared/
 git add -A && git commit
 ```
+
+`shared/package/<name>/` holds target-local Buildroot packages. `make sync`
+copies each one whole (`rsync --delete`) into the targets listed in
+`PKG_TARGETS` in the Makefile (currently rpi3 and rpi4), and `make check`
+diffs them. Those targets `source` the packages from their own `Config.in`
+and include the `.mk` files from `external.mk`; `Config.in`, `external.mk`
+and `package` are in their `mix.exs` `package_files()`.
 
 (We can't reference `../shared` directly from a target, because a `sparse:`
 checkout only fetches that one subdir and the artifact checksum only covers
@@ -167,6 +175,48 @@ by itself when a TV is plugged in or powered on after boot:
 
 For the same reason, the app blanks the TV by drawing black, never by turning
 the output off.
+
+## Wi-Fi HaLow: Morse Micro MM8108 over USB (rpi3, rpi4)
+
+Four packages in `shared/package/`, all pinned to Morse's `mm8108-2.3.1`
+release tags:
+
+| Package          | Installs |
+|------------------|----------|
+| `morse-driver`   | `/lib/modules/<kver>/updates/morse.ko` (USB, `depends: mac80211,cfg80211,crc7`) |
+| `morse-firmware` | `/lib/firmware/morse/`: `mm8108b2-rl.bin`, `mm8108b2-tlm-rl.bin` (thin LMAC, for APs with many stations), Morse Micro and AzureWave BCFs plus their `bcf_boardtype_XXXX.bin` symlinks, and the licence |
+| `hostapd-s1g`    | Morse's hostap fork: `/usr/sbin/hostapd_s1g`, `hostapd_cli_s1g`, `wpa_supplicant_s1g`, `wpa_cli_s1g` |
+| `morse-cli`      | `/usr/sbin/morse_cli` (nl80211 transport) |
+
+`iw` is enabled too, for diagnostics.
+
+- **Nothing autoloads the driver.** The app runs `modprobe morse
+  country=XX` (plus `thin_lmac=1` to pick the `-tlm` firmware). The driver
+  reads the board type from OTP and requests `morse/bcf_boardtype_<type>.bin`.
+  The AsiaRF MM8108-CS3 (USB `325b:8100`) is board type `0a02`, the
+  AzureWave AW-HM677 BCF.
+- **CRC7:** `morse.ko` calls `crc7_be()`, and `CONFIG_CRC7` has no prompt,
+  so a fragment can't set it directly. `shared/linux-halow.config` sets
+  `CONFIG_MMC_SPI=m` (as Raspberry Pi's own defconfigs do), which selects
+  it. Like `linux-cec.config`, the fragment is synced everywhere but only
+  rpi3/rpi4 reference it.
+- **No clash with the stock supplicant:** every Morse binary ends in `_s1g`,
+  so the stock `wpa_supplicant` (still used for the onboard Wi-Fi) stays as
+  it is. Both are built from Morse's defconfigs: nl80211 with the Morse
+  extensions, 802.11ah, WPA3-SAE, OWE, DPP, OpenSSL and the UNIX control
+  socket. No ubus/D-Bus.
+- **Compiler warnings:** Morse builds with `-Werror`, which GCC 15 and
+  glibc's C23 `strchr()` trip. The `.mk` files demote those warnings, and
+  no source patches are carried.
+- **Firmware licence:** the blobs are under the Morse Micro Binary
+  Distribution License (redistributable unmodified, for use with Morse
+  HaLow hardware only). The licence is installed beside them and recorded
+  by `legal-info`. The netprisma/quectel BCFs are skipped because Morse's
+  `WHENCE.md` lists their licence as unknown. MM6108 and FullMAC (`-flm`)
+  firmware are skipped to save space.
+
+On rpi4 this adds about 7.4MB to the target tree and 3.2MB to the
+compressed rootfs (43.5MB to 46.7MB squashfs).
 
 ## Adding another target
 

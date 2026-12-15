@@ -1,0 +1,5 @@
+# Locally calculated
+sha256  a938c2215a3198cd8c48b39a82b8bd7db63b97294a9f2852f61eec3159ad646f  morse-firmware-mm8108-2.3.1.tar.gz
+sha256  6bdd9bbe92c57c4490a8a9456c5aefc39c0505f16a178683c15226d5189cabc7  firmware/LICENSE
+sha256  6bdd9bbe92c57c4490a8a9456c5aefc39c0505f16a178683c15226d5189cabc7  bcf/morsemicro/LICENSE
+sha256  6bdd9bbe92c57c4490a8a9456c5aefc39c0505f16a178683c15226d5189cabc7  bcf/azurewave/LICENSE
