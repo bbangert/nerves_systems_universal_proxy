@@ -1,0 +1,2 @@
+# Patch context lines legitimately carry leading/trailing whitespace.
+*.patch -whitespace

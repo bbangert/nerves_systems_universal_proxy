@@ -1,0 +1,75 @@
+From: Ben Bangert <100193+bbangert@users.noreply.github.com>
+Subject: [PATCH] usb: hold a runtime PM reference while the bus is claimed
+
+morse_usb_claim_bus() only takes bus_lock, so runtime autosuspend (armed
+whenever powersave drops its bus reference) can run morse_usb_suspend()
+in the middle of a claimed transaction. Suspend kills the in-flight
+command/data URB, leaving the chip's USB command state machine out of
+step with the host: in station mode on a Raspberry Pi 3 this shows up as
+"morse_usb_mem_read error -2" and "reg32_read failed -16", then
+"timed out waiting for urb" and a permanent stall.
+
+Take usb_autopm_get_interface() in morse_usb_claim_bus() and drop it in
+morse_usb_release_bus(), so the device stays resumed for the whole
+claimed section. Also remove the release_bus()/mutex_unlock() pair in
+morse_usb_reset_resume(), which unlocked locks that path never took.
+
+Upstream: not submitted — reported issue pending
+---
+--- a/usb.c	2026-12-16 00:18:57.443578516 +0000
++++ b/usb.c	2026-12-16 00:18:57.444578530 +0000
+@@ -81,6 +81,9 @@
+ 	/* for claim and release bus */
+ 	struct mutex bus_lock;
+ 
++	/* claim_bus holds a runtime PM reference until release_bus */
++	bool bus_pm_ref;
++
+ 	/* indicate if CMD urb is in progress */
+ 	bool ongoing_cmd;
+ 
+@@ -628,17 +631,34 @@
+ static void morse_usb_claim_bus(struct morse *mors)
+ {
+ 	struct morse_usb *musb;
++	bool pm_ref;
+ 
+ 	musb = (struct morse_usb *)mors->drv_priv;
++
++	/*
++	 * Keep the device resumed for as long as the bus is claimed. Without this, runtime
++	 * autosuspend (armed whenever powersave drops its bus reference) can run
++	 * morse_usb_suspend() in the middle of a transaction, killing the command or data
++	 * URB and leaving the chip's USB command state machine out of step with the host.
++	 */
++	pm_ref = usb_autopm_get_interface(musb->interface) == 0;
++
+ 	mutex_lock(&musb->bus_lock);
++	musb->bus_pm_ref = pm_ref;
+ }
+ 
+ static void morse_usb_release_bus(struct morse *mors)
+ {
+ 	struct morse_usb *musb;
++	bool pm_ref;
+ 
+ 	musb = (struct morse_usb *)mors->drv_priv;
++	pm_ref = musb->bus_pm_ref;
++	musb->bus_pm_ref = false;
+ 	mutex_unlock(&musb->bus_lock);
++
++	if (pm_ref)
++		usb_autopm_put_interface(musb->interface);
+ }
+ 
+ static int morse_usb_reset_bus(struct morse *mors)
+@@ -1140,9 +1160,6 @@
+ 	if (ret)
+ 		MORSE_USB_ERR(mors, "Couldn't submit urb. Error number %d\n", ret);
+ 
+-	morse_usb_release_bus(mors);
+-	mutex_unlock(&musb->lock);
+-
+ 	clear_bit(MORSE_USB_FLAG_SUSPENDED, &musb->flags);
+ 
+ 	return 0;
